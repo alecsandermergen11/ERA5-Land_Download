@@ -1,0 +1,27 @@
+name: gee_era5_download
+channels:
+  - conda-forge
+dependencies:
+  # ----------------
+  # Core
+  # ----------------
+  - python=3.11     # Recomendamos uma versão estável do Python
+  - pip
+
+  # ----------------
+  # Geospatial e GEE
+  # ----------------
+  - earthengine-api # API do Google Earth Engine
+  - geemap          # Pacote principal para GEE (inclui folium, ipywidgets, etc.)
+  - geopandas       # Para ler os shapefiles/geojson (inclui pandas, shapely, fiona)
+
+  # ----------------
+  # Utilitários
+  # ----------------
+  - tqdm            # Para as barras de progresso
+
+  # ----------------
+  # Opcional (se você usar notebooks)
+  # ----------------
+  # - jupyterlab
+  # - notebook
