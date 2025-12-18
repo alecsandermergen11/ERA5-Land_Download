@@ -1,63 +1,131 @@
-# Projeto de Download de Dados ERA5-Land
+# ERA5-LAND Downloader & Aggregator
 
-Este script baixa dados horários do ERA5-Land para áreas de interesse (AOIs) definidas por arquivos vetoriais (Shapefile/GeoJSON) ou coordenadas pontuais.
+This repository contains a Python script for **downloading and processing ERA5-LAND data** from Google Earth Engine (GEE), including derived variable calculations, temporal aggregations (daily, monthly, yearly), and summary report generation.
 
-## 🚀 Configuração do Ambiente
-
-Este projeto usa **Conda** para gerenciar suas dependências, garantindo uma instalação robusta e reprodutível, especialmente para pacotes geoespaciais.
-
-### Pré-requisitos
-
-* [Miniconda](https://docs.conda.io/en/latest/miniconda.html) (recomendado) ou [Anaconda](https://www.anaconda.com/products/distribution).
-
-### Passos para Instalação
-
-1.  **Clone ou Baixe o Repositório**
-    ```bash
-    git clone https://seu-repositorio-url/projeto-era5.git
-    cd projeto-era5
-    ```
-    *(Ou apenas baixe o ZIP e extraia os arquivos)*
-
-2.  **Crie o Ambiente Conda**
-    Abra um terminal (Prompt do Anaconda ou Terminal) e execute o seguinte comando. Isso irá ler o arquivo `environment.yml` e instalar todas as dependências em um novo ambiente chamado `gee_era5_download`:
-    ```bash
-    conda env create -f environment.yml
-    ```
-    Isso pode levar alguns minutos.
-
-3.  **Ative o Ambiente**
-    Sempre que for executar o script, você deve primeiro ativar este ambiente:
-    ```bash
-    conda activate gee_era5_download
-    ```
-    Você verá `(gee_era5_download)` no início do seu prompt.
-
-4.  **Autentique o Earth Engine (Apenas na primeira vez)**
-    O script irá perguntar se você deseja autenticar, mas você também pode fazer isso com antecedência no terminal:
-    ```bash
-    earthengine authenticate
-    ```
-    Siga as instruções para colar o token de autenticação.
-
-## 🏃 Como Executar o Script
-
-1.  Certifique-se de que seu ambiente esteja ativo:
-    ```bash
-    conda activate gee_era5_download
-    ```
-2.  Coloque seus arquivos `.shp` ou `.geojson` na pasta `aoi_files`.
-3.  Execute o script:
-    ```bash
-    python Download_ERA5_data.py
-    ```
-4.  Siga as instruções interativas no terminal. Os resultados serão salvos na pasta `era5_output`.
+The script supports downloads for both **manual coordinates** and **polygon shapefile/GeoJSON**, and allows multiple features with individual selection or area averaging.
 
 ---
-## 🔄 Atualizando o Ambiente
 
-Se você adicionar um novo pacote ao `environment.yml`, pode atualizar o ambiente existente com o seguinte comando:
+## 🔹 Repository Structure
+
+```
+.
+├── aoi_files/                # Folder for shapefiles or GeoJSON AOIs
+├── era5_output/              # Output folder with CSVs and reports
+├── environment.yml           # Conda environment with all dependencies
+├── era5_downloader.py        # Main script
+└── README.md                 # This file
+```
+
+**Folder description:**
+
+- `aoi_files/` → Place your `.shp` or `.geojson` files for area extraction.  
+- `era5_output/` → Folder where results are automatically saved (hourly, daily, monthly, yearly, climatology, and summary report).  
+
+---
+
+## 🔹 Requirements
+
+- [Python 3.11+](https://www.python.org/downloads/)
+- [Conda / Miniconda](https://docs.conda.io/en/latest/miniconda.html)
+- Google Earth Engine account: [https://earthengine.google.com/](https://earthengine.google.com/)
+
+---
+
+## 🔹 GEE Configuration
+
+The script requires authentication with Google Earth Engine:
+
+1. The script will ask if you want to authenticate (`y/n`).
+2. Optionally, provide the **GCP/GEE Project ID** or leave blank.
+3. After authentication, the session will initialize and you can start downloading data.
+
+> Note: If you are already authenticated in the terminal, the script will attempt to use that session.
+
+---
+
+## 🔹 Usage
+
+Run the main script:
 
 ```bash
-conda env update --file environment.yml --prune
+python era5_downloader.py
 ```
+
+Interactive workflow:
+
+1. **Choose AOI mode**  
+   - `S` → Select shapefile/GeoJSON from `aoi_files/`  
+   - `C` → Enter manual coordinates (point)
+
+2. **If AOI shapefile/GeoJSON:**  
+   - Select column to identify features (optional)  
+   - Choose to:  
+     - Average all features  
+     - Process all features individually  
+     - Select specific features
+
+3. **Enter download period**  
+   - Start and end date (`YYYY-MM-DD`)  
+   - UTC offset (e.g., -3, 0, 2)
+
+4. **Select ERA5-LAND variables**  
+   - Choose individually or `all`  
+
+5. **Define chunk size (days)**  
+   - Recommended 30  
+
+6. **Define number of processor cores for multiprocessing**  
+   - Default uses all cores minus 1  
+
+7. The script will:  
+   - Download data expanded ±1 day to compensate for timezone offset  
+   - Trim the dataset to the exact user-defined period  
+   - Convert units (K → °C, J/m² → W/m², m → mm)  
+   - Perform temporal aggregations: daily, monthly, yearly  
+   - Generate monthly climatology  
+   - Save CSVs and summary report (`era5_summary.txt`)  
+
+---
+
+## 🔹 Output
+
+For each AOI/point, the script generates the following structure inside `era5_output/<AOI_NAME>/`:
+
+```
+era5_hourly.csv          # Hourly data
+era5_daily.csv           # Daily aggregates
+era5_monthly.csv         # Monthly aggregates
+era5_annual.csv          # Yearly aggregates
+era5_climatology.csv     # Monthly climatology (average over all years)
+era5_summary.txt         # Summary of period, main statistics, and AOI info
+```
+
+---
+
+## 🔹 Derived Variables Calculated
+
+In addition to the original ERA5-LAND variables, the script calculates:
+
+| Variable | Description |
+|----------|-------------|
+| rH       | Relative humidity (%) |
+| LWin     | Incoming longwave radiation (W/m²) |
+| LWout    | Net longwave radiation (W/m²) |
+| Rg       | Incoming solar radiation (W/m²) |
+| SWout    | Net solar radiation (W/m²) |
+
+---
+
+## 🔹 Tips
+
+- For long periods (several years), use **chunk_days=30** and multiple cores (`n_workers`) to speed up download.  
+- Ensure shapefiles are in **EPSG:4326** or let the script reproject automatically.  
+- The script logs any download errors or features without data to the terminal.  
+
+---
+
+## 🔹 Contact / Support
+
+For questions or issues, please open an **issue** in this repository or contact: `<your-email>`.
+
