@@ -127,5 +127,5 @@ In addition to the original ERA5-LAND variables, the script calculates:
 
 ## 🔹 Contact / Support
 
-For questions or issues, please open an **issue** in this repository or contact: `<your-email>`.
+For questions or issues, please open an **issue** in this repository or contact: `alecsandermergen@gmail.com`.
 
